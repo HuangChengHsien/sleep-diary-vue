@@ -1,6 +1,7 @@
 // src/lib/charts/bedtime.js
 // 就寢時間趨勢圖（僅夜晚 18:00–06:00 的就寢記錄，最近 50 筆）。
 // Y 軸用 16–30 的「延伸小時」表示，讓跨午夜的時間可以連續呈現。
+// 家長自填的小目標：目標期間加底色、標上原文（goal-bands.js），不比對。
 
 import { Chart } from './chart-setup.js'
 import {
@@ -11,9 +12,10 @@ import {
 } from './chart-manager.js'
 import { withAlpha } from '@/lib/chart-theme.js'
 import { drawNoDataMessage } from './no-data.js'
-import { normalizeTimestamp, getLocalDateString } from '@/lib/chart-calc.js'
+import { normalizeTimestamp, getLocalDateString, getLogicalDateString } from '@/lib/chart-calc.js'
+import { goalBandAnnotations } from './goal-bands.js'
 
-export const renderBedtimeChart = (sleepData, options) => {
+export const renderBedtimeChart = (sleepData, goals = [], options) => {
   const { theme, animate } = resolveRenderOptions(options)
   const canvas = document.getElementById('bedtimeCanvas')
   if (!canvas) return
@@ -35,6 +37,8 @@ export const renderBedtimeChart = (sleepData, options) => {
 
           return {
             date: getLocalDateString(bedTime),
+            // 屬於哪一晚（早上 9 點為分界），對照目標期間用
+            nightDate: getLogicalDateString(bedTime),
             bedTimeMinutes: bedTimeMinutes,
             bedTimeDisplay: `${String(bedHour).padStart(2, '0')}:${String(bedTime.getMinutes()).padStart(2, '0')}`,
             timestamp: bedTime,
@@ -111,6 +115,13 @@ export const renderBedtimeChart = (sleepData, options) => {
           text: '就寢時間趨勢 (完整記錄)',
         },
         legend: { display: false },
+        annotation: {
+          annotations: goalBandAnnotations(
+            bedtimeRecords.map((r) => r.nightDate),
+            goals,
+            theme,
+          ),
+        },
         tooltip: {
           callbacks: {
             title: function (context) {

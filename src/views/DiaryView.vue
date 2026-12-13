@@ -101,6 +101,9 @@
         @exclude-range="handleExcludeRange"
       />
 
+      <!-- 小目標（家長自填） -->
+      <GoalsPanel :goals="currentBaby?.goals || []" :save-goals="saveCurrentBabyGoals" />
+
       <!-- 事件追蹤 -->
       <EventTrackingPanel
         :current-baby-id="currentBabyId"
@@ -186,6 +189,7 @@ import EventRecordsTable from '@/components/EventRecordsTable.vue'
 import AddBabyDialog from '@/components/AddBabyDialog.vue'
 import SleepRecordEditDialog from '@/components/SleepRecordEditDialog.vue'
 import EventRecordEditDialog from '@/components/EventRecordEditDialog.vue'
+import GoalsPanel from '@/components/GoalsPanel.vue'
 import AppPageHeader from '@/components/ui/AppPageHeader.vue'
 import AppMenu from '@/components/ui/AppMenu.vue'
 import AppIcon from '@/components/ui/AppIcon.js'
@@ -203,6 +207,7 @@ const {
   removeBaby,
   reloadCurrentBabyRecords,
   importBabyData,
+  setBabyGoals,
 } = useBabyManagement()
 
 const {
@@ -257,6 +262,11 @@ const showMessage = (message, type = 'info') => {
       statusMessage.value = ''
     }, 3000)
   }
+}
+
+const saveCurrentBabyGoals = async (goals) => {
+  await setBabyGoals(currentBabyId.value, goals)
+  showMessage('小目標已儲存', 'success')
 }
 
 const handleBabyChange = async () => {

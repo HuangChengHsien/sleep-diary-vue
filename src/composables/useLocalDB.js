@@ -79,6 +79,12 @@ export function useLocalDB() {
     }
   }
 
+  // 家長自填的小目標存在個案資料上（不另開資料表，備份還原跟著個案走）
+  const saveBabyGoals = async (babyId, goals) => {
+    const updated = await db.babies.update(babyId, { goals })
+    if (!updated) throw new Error('找不到這個個案')
+  }
+
   const deleteBaby = async (babyId) => {
     try {
       isLoading.value = true
@@ -226,6 +232,7 @@ export function useLocalDB() {
     error,
     loadBabies,
     saveBaby,
+    saveBabyGoals,
     deleteBaby,
     loadBabyRecords,
     getSleepRecord,
