@@ -17,6 +17,7 @@ import { renderTimelineChart } from '@/lib/charts/timeline.js'
 import { renderDurationChart } from '@/lib/charts/duration.js'
 import { renderDailyDurationChart } from '@/lib/charts/daily-duration.js'
 import { renderBedtimeChart } from '@/lib/charts/bedtime.js'
+import { renderWakeTimeChart } from '@/lib/charts/wake-time.js'
 import { renderLatencyChart } from '@/lib/charts/latency.js'
 import { renderWakeCountChart } from '@/lib/charts/wake-count.js'
 import { renderWeeklyChart } from '@/lib/charts/weekly.js'
@@ -62,8 +63,12 @@ export function useChartAnalysis() {
           renderDailyDurationChart(dailyData, baby)
           break
         }
+        // 就寢、起床趨勢圖標出家長自填的小目標期間（存在個案資料的 goals）
         case 'bedtime':
-          renderBedtimeChart(sleepData)
+          renderBedtimeChart(sleepData, baby?.goals || [])
+          break
+        case 'wakeTime':
+          renderWakeTimeChart(sleepData, baby?.goals || [])
           break
         case 'latency':
           renderLatencyChart(sleepData)

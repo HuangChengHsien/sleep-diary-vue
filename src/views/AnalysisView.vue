@@ -146,6 +146,25 @@
         </p>
       </div>
 
+      <!-- 小目標：家長自填，照原文列出；眠手帳不建議也不比對（見 lib/parent-goals.js） -->
+      <section
+        v-if="reportGoals.length > 0"
+        class="stats-notice goals print-exact"
+        aria-labelledby="goals-title"
+      >
+        <AppIcon name="pencil-line" class="notice-icon" />
+        <div>
+          <p id="goals-title" class="goals-title"><strong>小目標</strong>（家長記下的原文）</p>
+          <ul class="goal-list">
+            <li v-for="goal in reportGoals" :key="goal.id">
+              <span class="goal-period">{{ formatGoalPeriod(goal) }}</span>
+              <span class="goal-text">「{{ goal.text }}」</span>
+            </li>
+          </ul>
+          <p>眠手帳不建議目標，也不比對紀錄是否達成。</p>
+        </div>
+      </section>
+
       <!-- 紀錄填寫情形：只陳述哪幾晚有紀錄、怎麼記、隔多久記，不評分（見 lib/record-completeness.js） -->
       <section
         v-if="recordCompleteness"
@@ -263,6 +282,7 @@
               <option value="duration">每次睡眠時間長度趨勢</option>
               <option value="dailyDuration">每日睡眠長度分析</option>
               <option value="bedtime">就寢時間趨勢</option>
+              <option value="wakeTime">起床時間趨勢</option>
               <option value="latency">入睡耗時趨勢</option>
               <option value="wakeCount">清醒次數趨勢</option>
               <option value="weekly">週統計圖</option>
@@ -355,6 +375,15 @@
           </canvas>
 
           <canvas
+            v-show="chartType === 'wakeTime'"
+            id="wakeTimeCanvas"
+            width="1200"
+            height="400"
+            style="width: 100%; height: 400px"
+          >
+          </canvas>
+
+          <canvas
             v-show="chartType === 'latency'"
             id="latencyCanvas"
             ref="latencyCanvas"
@@ -427,6 +456,8 @@ import {
   summarizeRecordCompleteness,
   formatRecordCompleteness,
 } from '@/lib/record-completeness.js'
+import { goalsOverlapping, formatGoalPeriod } from '@/lib/parent-goals.js'
+import { getLocalDateString } from '@/lib/local-date.js'
 import {
   getLatencyRating,
   getTotalSleepRating,
@@ -541,6 +572,17 @@ const excludedPeriodLabels = computed(() =>
     .join('、'),
 )
 
+// 小目標：列出和顯示範圍有重疊的目標（全部範圍就全列）
+const reportGoals = computed(() => {
+  const goals = currentBaby.value?.goals || []
+  const today = getLocalDateString(new Date())
+  const range = chartFilter.value.dayRange
+  if (range === 'all') return goalsOverlapping(goals, null, today)
+  const start = new Date()
+  start.setDate(start.getDate() - parseInt(range, 10))
+  return goalsOverlapping(goals, getLocalDateString(start), today)
+})
+
 // 紀錄填寫情形：看全部紀錄（含不列入分析的），範圍跟著顯示範圍走
 const recordCompleteness = computed(() =>
   formatRecordCompleteness(
@@ -632,6 +674,7 @@ const chartTitle = computed(() => {
     duration: '睡眠時間長度趨勢',
     dailyDuration: '每日睡眠分析 (白天/夜晚/總計)',
     bedtime: '就寢時間趨勢',
+    wakeTime: '起床時間趨勢',
     latency: '入睡耗時趨勢',
     wakeCount: '清醒次數趨勢',
     weekly: '週統計分析',
@@ -1335,6 +1378,40 @@ onUnmounted(() => {
   border: 1px dashed var(--border-strong);
 }
 
+/* 小目標：家長自填的原文，中性樣式 */
+.stats-notice.goals {
+  color: var(--text-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.stats-notice.goals .goals-title strong {
+  color: var(--text);
+}
+
+.goal-list {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  padding: 2px 0;
+}
+
+.goal-period {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.goal-text {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
 /* 紀錄填寫情形：中性資料揭露，不用警示色、不評分 */
 .stats-notice.completeness {
   color: var(--text-2);
@@ -1700,6 +1777,7 @@ canvas {
   height: 800px !important;
 }
 #bedtimeCanvas,
+#wakeTimeCanvas,
 #latencyCanvas,
 #wakeCountCanvas,
 #weeklyCanvas {

@@ -10,6 +10,7 @@ export function useBabyManagement() {
   const {
     loadBabies,
     saveBaby,
+    saveBabyGoals,
     deleteBaby,
     loadBabyRecords,
     bulkSaveSleepRecords,
@@ -142,6 +143,14 @@ export function useBabyManagement() {
     }
   }
 
+  // 更新個案的小目標（整組覆寫）
+  const setBabyGoals = async (babyId, goals) => {
+    if (!babyId || !babies.value[babyId]) throw new Error('無效的個案 ID')
+    const plain = goals.map((g) => ({ ...g }))
+    await saveBabyGoals(babyId, plain)
+    babies.value[babyId] = { ...babies.value[babyId], goals: plain }
+  }
+
   // 重新載入當前個案的記錄
   const reloadCurrentBabyRecords = async () => {
     if (currentBabyId.value) {
@@ -207,5 +216,6 @@ export function useBabyManagement() {
     updateEventRecords,
     loadBabyData,
     importBabyData,
+    setBabyGoals,
   }
 }
