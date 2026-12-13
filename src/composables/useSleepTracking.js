@@ -61,6 +61,15 @@ export function useSleepTracking() {
     currentSleepSession.value = session
   }
 
+  // 新增紀錄時寫入、之後永遠不改的欄位，報告的「紀錄填寫情形」靠它們
+  //（見 lib/record-completeness.js）。
+  //   firstEnteredAt：第一次存進手機的時間
+  //   entryMethod：'live'（即時按鈕）或 'manual'（手動輸入）
+  const newEntry = (entryMethod) => {
+    const now = new Date()
+    return { created: now, firstEnteredAt: now, entryMethod }
+  }
+
   // ── 快速操作 ─────────────────────────────────────
 
   const setBedtime = async (currentBabyId, sleepRecords, updateCallback) => {
@@ -75,7 +84,7 @@ export function useSleepTracking() {
     const open = findOpenSleepRecord(sleepRecords, timestamp)
     let record = open
       ? { ...open, bedTimestamp: timestamp }
-      : { id: 'sleep_' + Date.now(), bedTimestamp: timestamp, created: new Date() }
+      : { id: 'sleep_' + Date.now(), bedTimestamp: timestamp, ...newEntry('live') }
     record = { ...record, date: recordNightDate(record) }
 
     await saveSleepRecord(currentBabyId, record)
@@ -96,7 +105,7 @@ export function useSleepTracking() {
     const open = findOpenSleepRecord(sleepRecords, timestamp)
     let record = open
       ? { ...open, sleepTimestamp: timestamp }
-      : { id: 'sleep_' + Date.now(), sleepTimestamp: timestamp, created: new Date() }
+      : { id: 'sleep_' + Date.now(), sleepTimestamp: timestamp, ...newEntry('live') }
     record = { ...record, date: recordNightDate(record) }
 
     await saveSleepRecord(currentBabyId, record)
@@ -135,7 +144,7 @@ export function useSleepTracking() {
       ...buildRecordTimestamps({ date, bedtime, sleepTime, wakeTime }),
       wakeCount: parseInt(wakeCount) || 0,
       notes,
-      created: new Date(),
+      ...newEntry('manual'),
     }
 
     // 歸屬哪一晚：與統計卡同一套規則（入睡時間、早上 9 點分界），用本地時間
@@ -164,7 +173,8 @@ export function useSleepTracking() {
       notes,
       // 表單日期是組時間用的基準日（見 formDateForRecord），存檔的 date 則是「屬於哪一晚」
       date: recordNightDate({ ...timestamps, date }),
-      created: new Date(),
+      // 建立時間、首次填寫時間與記錄方式都保留原值；只記下這次修改的時間
+      updatedAt: new Date(),
     }
 
     await saveSleepRecord(currentBabyId, data)

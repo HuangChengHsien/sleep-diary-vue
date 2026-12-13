@@ -163,3 +163,59 @@ describe('編輯', () => {
     expect(after.date).toBe('2026-12-12')
   })
 })
+
+describe('首次填寫時間與記錄方式', () => {
+  it('即時按鈕：上床那一下記下時間，方式為 live', async () => {
+    setNow('2026-12-13T21:00:00')
+    const t = useSleepTracking()
+    await t.setBedtime(BABY, records())
+    const [r] = records()
+    expect(r.entryMethod).toBe('live')
+    expect(new Date(r.firstEnteredAt).getTime()).toBe(new Date('2026-12-13T21:00:00').getTime())
+  })
+
+  it('手動輸入：存檔當下記下時間，方式為 manual', async () => {
+    setNow('2026-12-16T10:00:00')
+    const t = useSleepTracking()
+    await t.addManualSleepRecord(BABY, {
+      date: '2026-12-13',
+      bedtime: '21:00',
+      sleepTime: '21:20',
+      wakeTime: '07:00',
+      wakeCount: 0,
+      notes: '',
+    })
+    const [r] = records()
+    expect(r.entryMethod).toBe('manual')
+    expect(new Date(r.firstEnteredAt).getTime()).toBe(new Date('2026-12-16T10:00:00').getTime())
+  })
+
+  it('編輯不改建立時間、首次填寫時間與方式，另記修改時間', async () => {
+    setNow('2026-12-14T08:00:00')
+    const t = useSleepTracking()
+    await t.addManualSleepRecord(BABY, {
+      date: '2026-12-13',
+      bedtime: '21:00',
+      sleepTime: '21:20',
+      wakeTime: '07:00',
+      wakeCount: 0,
+      notes: '',
+    })
+    const before = records()[0]
+
+    setNow('2026-12-20T09:00:00')
+    await t.editSleepRecord(BABY, before.id, {
+      date: '2026-12-13',
+      bedtime: '21:10',
+      sleepTime: '21:20',
+      wakeTime: '07:00',
+      wakeCount: 1,
+      notes: '改過',
+    })
+    const after = store.get(before.id)
+    expect(after.created).toBe(before.created)
+    expect(after.firstEnteredAt).toBe(before.firstEnteredAt)
+    expect(after.entryMethod).toBe('manual')
+    expect(new Date(after.updatedAt).getTime()).toBe(new Date('2026-12-20T09:00:00').getTime())
+  })
+})

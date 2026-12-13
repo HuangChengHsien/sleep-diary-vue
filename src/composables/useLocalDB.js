@@ -24,6 +24,9 @@ const normalizeSleepRecord = (babyId, record) => ({
   sleepTimestamp: toISO(record.sleepTimestamp),
   wakeTimestamp:  toISO(record.wakeTimestamp),
   created:        toISO(record.created) || new Date().toISOString(),
+  // 首次填寫時間沒有就維持沒有（舊紀錄、舊備份），不可補成現在，否則報告會把舊資料說成剛填的
+  firstEnteredAt: toISO(record.firstEnteredAt),
+  updatedAt:      toISO(record.updatedAt),
 })
 
 const normalizeEventRecord = (babyId, record) => ({
