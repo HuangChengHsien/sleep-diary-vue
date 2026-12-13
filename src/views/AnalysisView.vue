@@ -146,6 +146,21 @@
         </p>
       </div>
 
+      <!-- 紀錄填寫情形：只陳述哪幾晚有紀錄、怎麼記、隔多久記，不評分（見 lib/record-completeness.js） -->
+      <section
+        v-if="recordCompleteness"
+        class="stats-notice completeness print-exact"
+        aria-labelledby="completeness-title"
+      >
+        <AppIcon name="clipboard-list" class="notice-icon" />
+        <div>
+          <p id="completeness-title" class="completeness-title">
+            <strong>紀錄填寫情形</strong>（{{ recordCompleteness.title }}）
+          </p>
+          <p v-for="line in recordCompleteness.lines" :key="line">{{ line }}</p>
+        </div>
+      </section>
+
       <div class="legend-container">
         <h3>指標邊框顏色說明</h3>
         <p class="legend-intro">卡片左側邊框顏色代表該數據與同齡兒童青少年參考值的比較結果：</p>
@@ -409,6 +424,10 @@ import {
   formatPeriodLabel,
 } from '@/lib/record-exclusion'
 import {
+  summarizeRecordCompleteness,
+  formatRecordCompleteness,
+} from '@/lib/record-completeness.js'
+import {
   getLatencyRating,
   getTotalSleepRating,
   getSleepOnsetRating,
@@ -520,6 +539,13 @@ const excludedPeriodLabels = computed(() =>
   excludedPeriods(filterDataByDays(excludedRecords(sleepRecords.value), chartFilter.value.dayRange))
     .map(formatPeriodLabel)
     .join('、'),
+)
+
+// 紀錄填寫情形：看全部紀錄（含不列入分析的），範圍跟著顯示範圍走
+const recordCompleteness = computed(() =>
+  formatRecordCompleteness(
+    summarizeRecordCompleteness(sleepRecords.value, chartFilter.value.dayRange),
+  ),
 )
 
 // 時間軸專用：只套日期範圍，不濾掉已排除的紀錄。
@@ -1309,6 +1335,17 @@ onUnmounted(() => {
   border: 1px dashed var(--border-strong);
 }
 
+/* 紀錄填寫情形：中性資料揭露，不用警示色、不評分 */
+.stats-notice.completeness {
+  color: var(--text-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.stats-notice.completeness .completeness-title strong {
+  color: var(--text);
+}
+
 /* ── Legend ───────────────────────────────────────── */
 .legend-container {
   max-width: 1200px;
@@ -1726,6 +1763,7 @@ canvas {
   }
 
   .stats-grid,
+  .stats-notice,
   .legend-container,
   .daily-list-container {
     page-break-inside: avoid;
