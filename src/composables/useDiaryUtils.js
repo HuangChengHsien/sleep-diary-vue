@@ -1,5 +1,10 @@
 // src/composables/useDiaryUtils.js
 
+import {
+  getLocalDateString as toLocalDateString,
+  getTodayString as todayString,
+} from '@/lib/local-date.js'
+
 export function useDiaryUtils() {
   // 計算年齡
   const calculateAge = (birthDate) => {
@@ -30,11 +35,11 @@ export function useDiaryUtils() {
     return isNaN(date.getTime()) ? null : date
   }
 
-  // 獲取本地日期字符串
+  // 獲取本地日期字符串（裝置本地時間，不是 UTC）
   const getLocalDateString = (date) => {
     if (!date) return ''
     const d = date instanceof Date ? date : new Date(date)
-    return d.toISOString().split('T')[0]
+    return isNaN(d.getTime()) ? '' : toLocalDateString(d)
   }
 
   // 格式化時間顯示
@@ -69,16 +74,14 @@ export function useDiaryUtils() {
   const getCurrentTime = () => {
     const now = new Date()
     return {
-      date: now.toISOString().split('T')[0],
+      date: toLocalDateString(now),
       time: now.toTimeString().slice(0, 5),
       timestamp: now,
     }
   }
 
   // 獲取今天的日期字符串
-  const getTodayString = () => {
-    return new Date().toISOString().split('T')[0]
-  }
+  const getTodayString = () => todayString()
 
   // 計算睡眠時長
   const calculateSleepDuration = (sleepTime, wakeTime) => {
@@ -130,7 +133,7 @@ export function useDiaryUtils() {
   // 生成備份檔案名稱
   const generateBackupFilename = (babyName) => {
     const now = new Date()
-    const dateStr = now.toISOString().split('T')[0]
+    const dateStr = toLocalDateString(now)
     const timeStr = now.toTimeString().slice(0, 5).replace(':', '')
     return `${babyName}_sleep_backup_${dateStr}_${timeStr}.json`
   }

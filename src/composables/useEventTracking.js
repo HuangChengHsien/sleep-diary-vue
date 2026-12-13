@@ -4,6 +4,7 @@
 import { ref } from 'vue'
 import { useLocalDB } from './useLocalDB'
 import { useDiaryUtils } from './useDiaryUtils'
+import { getLocalDateString, getTodayString } from '@/lib/local-date.js'
 
 export function useEventTracking() {
   const { saveEventRecord, deleteEventRecord } = useLocalDB()
@@ -138,11 +139,11 @@ export function useEventTracking() {
   const filterEventRecords = (records, filterDate = currentFilter.value) => {
     if (filterDate === 'all') return [...records]
 
-    const targetDate = filterDate === 'today' ? new Date().toISOString().split('T')[0] : filterDate
+    const targetDate = filterDate === 'today' ? getTodayString() : filterDate
 
     return records.filter((record) => {
       const dt = normalizeTimestamp(record.timestamp)
-      return dt ? dt.toISOString().split('T')[0] === targetDate : false
+      return dt ? getLocalDateString(dt) === targetDate : false
     })
   }
 
@@ -177,11 +178,11 @@ export function useEventTracking() {
 
   // 計算今日摘要
   const calculateTodaySummary = (eventRecords, sleepRecords) => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayString()
 
     const todayEvents = eventRecords.filter((r) => {
       const dt = normalizeTimestamp(r.timestamp)
-      return dt ? dt.toISOString().split('T')[0] === today : false
+      return dt ? getLocalDateString(dt) === today : false
     })
 
     let feedCount = 0
@@ -195,7 +196,7 @@ export function useEventTracking() {
 
     const todaySleep = sleepRecords.filter((r) => {
       const dt = normalizeTimestamp(r.sleepTimestamp) || normalizeTimestamp(r.created)
-      return dt ? dt.toISOString().split('T')[0] === today : false
+      return dt ? getLocalDateString(dt) === today : false
     })
 
     let totalSleepMinutes = 0,
@@ -221,7 +222,7 @@ export function useEventTracking() {
     currentFilter.value = date
   }
   const setFilterToToday = () => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayString()
     currentFilter.value = today
     return today
   }

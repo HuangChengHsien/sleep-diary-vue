@@ -150,6 +150,9 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useSleepTracking } from '@/composables/useSleepTracking'
+import { recordNightDate } from '@/lib/sleep-session.js'
+import { getLocalDateString } from '@/lib/local-date.js'
+import { normalizeTimestamp } from '@/lib/chart-calc.js'
 import AppIcon from '@/components/ui/AppIcon.js'
 import {
   isExcludedFromAnalysis,
@@ -184,28 +187,21 @@ const filterRecords = (records, filter) => {
     return records
   }
 
-  const now = new Date()
   const days = filter === '7days' ? 7 : 14
-  const filterDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000)
+  const fromDate = getLocalDateString(new Date(Date.now() - days * 24 * 60 * 60 * 1000))
 
+  // 以「屬於哪一晚」比對（本地日期字串，固定 YYYY-MM-DD，字串比較即可）
   return records.filter((record) => {
-    // 假設 record 有 date 欄位或可以從其他欄位推算日期
-    let recordDate
-
-    if (record.date) {
-      recordDate = new Date(record.date)
-    } else if (record.bedtime) {
-      // 如果沒有 date 但有 bedtime，嘗試從 bedtime 解析日期
-      recordDate = new Date(record.bedtime)
-    } else if (record.timestamp) {
-      recordDate = new Date(record.timestamp)
-    } else {
-      return true // 如果無法確定日期，就顯示
-    }
-
-    return recordDate >= filterDate
+    const nightDate = recordNightDate(record)
+    return nightDate ? nightDate >= fromDate : true // 無法判定日期的就顯示
   })
 }
+
+// 同一晚有多筆（例如小睡）時，依入睡或上床時間排
+const recordTime = (record) =>
+  (
+    normalizeTimestamp(record.sleepTimestamp) || normalizeTimestamp(record.bedTimestamp)
+  )?.getTime() ?? 0
 
 const formattedRecords = computed(() => {
   const filteredRecords = filterRecords(props.records, currentFilter.value)
@@ -214,7 +210,11 @@ const formattedRecords = computed(() => {
       ...formatSleepRecordForDisplay(record),
       isExcluded: isExcludedFromAnalysis(record),
     }))
-    .sort((a, b) => new Date(b.date) - new Date(a.date)) // 最新的在前
+    .sort(
+      (a, b) =>
+        (b.nightDate || '').localeCompare(a.nightDate || '') ||
+        recordTime(b.originalRecord) - recordTime(a.originalRecord),
+    ) // 最新的在前
 })
 
 // 區間排除

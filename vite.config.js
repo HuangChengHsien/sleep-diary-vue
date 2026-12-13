@@ -84,5 +84,8 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['src/**/*.spec.js'],
+    // 固定在台灣時區跑。日期 bug（UTC 與本地差 8 小時）只在 UTC 以外的時區出現，
+    // 不固定的話，在 UTC 的機器上測試會全過、到了使用者手機上才出錯。
+    env: { TZ: 'Asia/Taipei' },
   },
 })
