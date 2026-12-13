@@ -73,6 +73,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useEventTracking } from '@/composables/useEventTracking'
 import { useDiaryUtils } from '@/composables/useDiaryUtils'
+import { getTodayString } from '@/lib/local-date.js'
 
 const props = defineProps({
   record: {
@@ -101,7 +102,7 @@ const form = ref({
 // 計算屬性
 const maxDate = computed(() => {
   // 最大日期設為今天
-  return new Date().toISOString().split('T')[0]
+  return getTodayString()
 })
 
 // 方法

@@ -115,6 +115,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue' // 修復：加入 c
 import { useSleepTracking } from '@/composables/useSleepTracking'
 import { useDiaryUtils } from '@/composables/useDiaryUtils'
 import { checkSleepRecordInput } from '@/lib/sleep-record-input.js'
+import { formDateForRecord } from '@/lib/sleep-session.js'
+import { getTodayString } from '@/lib/local-date.js'
 
 const props = defineProps({
   record: {
@@ -145,8 +147,8 @@ const form = ref({
 
 // 計算屬性
 const maxDate = computed(() => {
-  // 最大日期設為今天
-  return new Date().toISOString().split('T')[0]
+  // 最大日期設為今天（本地日期）
+  return getTodayString()
 })
 
 // 方法
@@ -212,14 +214,9 @@ const handleSubmit = async () => {
 const initializeForm = () => {
   const record = props.record
 
-  // 處理日期
-  let recordDate = ''
-  if (record.date) {
-    recordDate = record.date
-  } else if (record.created) {
-    const createdDate = normalizeTimestamp(record.created)
-    recordDate = createdDate ? createdDate.toISOString().split('T')[0] : ''
-  }
+  // 處理日期：用最早那個時間點的本地日期當基準，打開不改直接存，時間才會原樣寫回。
+  // 不能用 record.date —— 它是「屬於哪一晚」，凌晨的紀錄會是前一天（舊版還可能因 UTC 再差一天）。
+  const recordDate = formDateForRecord(record)
 
   // 處理時間
   const toTimeString = (timestamp) => {

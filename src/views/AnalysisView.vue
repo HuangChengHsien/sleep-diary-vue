@@ -401,6 +401,7 @@ import { readChartTheme, applyChartTheme } from '@/lib/chart-theme'
 import { onThemeChange, onMediaQueryChange } from '@/lib/theme'
 import { withRenderOptions } from '@/lib/charts/chart-manager.js'
 import { MAX_PLAUSIBLE_LATENCY_MINUTES } from '@/lib/sleep-record-input'
+import { getTodayString } from '@/lib/local-date.js'
 import {
   analysableRecords,
   excludedRecords,
@@ -884,7 +885,7 @@ const downloadChart = () => {
   try {
     const babyName = currentBaby.value?.name || '個案'
     const chartTypeName = chartTitle.value.trim()
-    const currentDate = new Date().toISOString().split('T')[0]
+    const currentDate = getTodayString()
     const filterSuffix =
       chartFilter.value.dayRange === 'all' ? '全部' : `${chartFilter.value.dayRange}天`
 

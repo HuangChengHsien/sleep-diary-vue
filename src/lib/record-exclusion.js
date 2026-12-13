@@ -7,7 +7,8 @@
 // 刻意「不」拿來藏打錯的資料：打錯的紀錄通常只有某個欄位錯，排除掉會連同
 // 正確的部分一起丟掉，讓統計往另一個方向錯。那種情況應該去編輯該筆紀錄。
 
-import { normalizeTimestamp, getLocalDateString } from './chart-calc.js'
+import { getLocalDateString } from './local-date.js'
+import { recordNightDate } from './sleep-session.js'
 
 export const isExcludedFromAnalysis = (record) => record?.excludedFromAnalysis === true
 
@@ -19,12 +20,9 @@ export const excludedRecords = (records) =>
   (records || []).filter((r) => isExcludedFromAnalysis(r))
 
 // 紀錄歸屬的日期字串（YYYY-MM-DD），用於日期區間比對。
-// 優先用 date 欄位（手動新增時就是照這個存的），沒有才從入睡／上床時間推。
-export const recordDateString = (record) => {
-  if (record?.date) return record.date
-  const ts = normalizeTimestamp(record?.sleepTimestamp) || normalizeTimestamp(record?.bedTimestamp)
-  return ts ? getLocalDateString(ts) : null
-}
+// 與日誌清單、統計卡同一套規則：從時間戳推「屬於哪一晚」（早上 9 點分界），
+// 沒有時間戳才用 date 欄位。舊版用 UTC 存的 date 可能差一到兩天，所以不優先採用。
+export const recordDateString = (record) => recordNightDate(record)
 
 // 挑出日期落在 [startDate, endDate] 內的紀錄（兩端皆含，字串比較即可，格式固定為 YYYY-MM-DD）。
 // 起迄顛倒時自動對調，使用者不必在意先後。

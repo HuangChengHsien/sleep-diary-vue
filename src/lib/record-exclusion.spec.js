@@ -49,9 +49,17 @@ describe('analysableRecords / excludedRecords', () => {
 })
 
 describe('recordDateString', () => {
-  it('優先使用 date 欄位', () => {
+  it('以時間戳為準，不採用 date 欄位（舊版可能用 UTC 存錯）', () => {
     expect(recordDateString({ date: '2026-07-29', sleepTimestamp: '2026-08-01T22:00:00' }))
-      .toBe('2026-07-29')
+      .toBe('2026-08-01')
+  })
+
+  it('凌晨入睡歸前一晚（與統計卡相同的早上 9 點分界）', () => {
+    expect(recordDateString({ sleepTimestamp: '2026-07-30T01:00:00' })).toBe('2026-07-29')
+  })
+
+  it('沒有時間戳時用 date 欄位', () => {
+    expect(recordDateString({ date: '2026-07-29' })).toBe('2026-07-29')
   })
 
   it('沒有 date 時用入睡時間推算', () => {

@@ -49,6 +49,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useEventTracking } from '@/composables/useEventTracking'
+import { getTodayString } from '@/lib/local-date.js'
 import AppIcon from '@/components/ui/AppIcon.js'
 
 const props = defineProps({
@@ -121,7 +122,7 @@ watch(currentFilter, (newFilter) => {
     localFilterDate.value = ''
   } else if (newFilter === 'today') {
     // 🔧 新增：處理 'today' 狀態
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayString()
     localFilterDate.value = today
   } else {
     localFilterDate.value = newFilter
@@ -134,7 +135,7 @@ onMounted(() => {
   if (currentFilter.value === 'all') {
     localFilterDate.value = ''
   } else if (currentFilter.value === 'today') {
-    const today = new Date().toISOString().split('T')[0]
+    const today = getTodayString()
     localFilterDate.value = today
   } else {
     localFilterDate.value = currentFilter.value

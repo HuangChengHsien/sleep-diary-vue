@@ -82,6 +82,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useBabyManagement } from '@/composables/useBabyManagement'
+import { getTodayString } from '@/lib/local-date.js'
 
 const emit = defineEmits(['close', 'baby-added', 'show-message'])
 
@@ -99,7 +100,7 @@ const form = ref({
 // 計算屬性
 const maxDate = computed(() => {
   // 最大日期設為今天
-  return new Date().toISOString().split('T')[0]
+  return getTodayString()
 })
 
 // 方法

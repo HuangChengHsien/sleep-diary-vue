@@ -6,12 +6,12 @@ import { useLocalDB } from './useLocalDB'
 import { useDiaryUtils } from './useDiaryUtils'
 import { buildRecordTimestamps } from '@/lib/sleep-record-input.js'
 import { recordsInDateRange } from '@/lib/record-exclusion.js'
+import { findOpenSleepRecord, recordNightDate } from '@/lib/sleep-session.js'
 
 export function useSleepTracking() {
   const { getSleepRecord, saveSleepRecord, deleteSleepRecord } = useLocalDB()
   const {
     normalizeTimestamp,
-    getTodayString,
     getCurrentTime,
     calculateSleepDuration,
     calculateFallAsleepDuration,
@@ -42,19 +42,13 @@ export function useSleepTracking() {
     showWakeBtn:    currentSleepSession.value.isSleeping,
   }))
 
-  // 檢查當前睡眠狀態
+  // 檢查當前睡眠狀態：依「進行中的那一筆」（見 lib/sleep-session.js）還原按鈕狀態。
+  // 不比對 date 欄位 —— 晚上上床、隔天早上起床本來就跨日。
   const checkCurrentSleepStatus = (sleepRecords) => {
     const session = { bedtime: null, sleepTime: null, isInBed: false, isSleeping: false }
-    const today = getTodayString()
-    const todayIncomplete = sleepRecords.filter(
-      (r) => r.date === today && !r.wakeTimestamp && (r.bedTimestamp || r.sleepTimestamp),
-    )
+    const latest = findOpenSleepRecord(sleepRecords, new Date())
 
-    if (todayIncomplete.length > 0) {
-      const latest = todayIncomplete.sort(
-        (a, b) => new Date(b.created) - new Date(a.created),
-      )[0]
-
+    if (latest) {
       if (latest.bedTimestamp && !latest.sleepTimestamp) {
         session.bedtime = normalizeTimestamp(latest.bedTimestamp)?.toTimeString().slice(0, 5)
         session.isInBed = true
@@ -72,18 +66,17 @@ export function useSleepTracking() {
   const setBedtime = async (currentBabyId, sleepRecords, updateCallback) => {
     if (!currentBabyId) throw new Error('請先選擇個案')
 
-    const { date, timestamp } = getCurrentTime()
+    const { timestamp } = getCurrentTime()
     const session = { ...currentSleepSession.value }
     session.bedtime = timestamp.toTimeString().slice(0, 5)
     session.isInBed = true
     currentSleepSession.value = session
 
-    let record = sleepRecords.find((r) => r.date === date && !r.wakeTimestamp)
-    if (!record) {
-      record = { id: 'sleep_' + Date.now(), date, bedTimestamp: timestamp, created: new Date() }
-    } else {
-      record = { ...record, bedTimestamp: timestamp }
-    }
+    const open = findOpenSleepRecord(sleepRecords, timestamp)
+    let record = open
+      ? { ...open, bedTimestamp: timestamp }
+      : { id: 'sleep_' + Date.now(), bedTimestamp: timestamp, created: new Date() }
+    record = { ...record, date: recordNightDate(record) }
 
     await saveSleepRecord(currentBabyId, record)
     updateCallback?.()
@@ -93,19 +86,18 @@ export function useSleepTracking() {
   const setSleepTime = async (currentBabyId, sleepRecords, updateCallback) => {
     if (!currentBabyId) throw new Error('請先選擇個案')
 
-    const { date, timestamp } = getCurrentTime()
+    const { timestamp } = getCurrentTime()
     const session = { ...currentSleepSession.value }
     session.sleepTime = timestamp.toTimeString().slice(0, 5)
     session.isSleeping = true
     session.isInBed = false
     currentSleepSession.value = session
 
-    let record = sleepRecords.find((r) => r.date === date && !r.wakeTimestamp)
-    if (!record) {
-      record = { id: 'sleep_' + Date.now(), date, sleepTimestamp: timestamp, created: new Date() }
-    } else {
-      record = { ...record, sleepTimestamp: timestamp }
-    }
+    const open = findOpenSleepRecord(sleepRecords, timestamp)
+    let record = open
+      ? { ...open, sleepTimestamp: timestamp }
+      : { id: 'sleep_' + Date.now(), sleepTimestamp: timestamp, created: new Date() }
+    record = { ...record, date: recordNightDate(record) }
 
     await saveSleepRecord(currentBabyId, record)
     updateCallback?.()
@@ -117,12 +109,10 @@ export function useSleepTracking() {
       throw new Error('請先記錄入睡時間')
     }
 
-    const { date, timestamp } = getCurrentTime()
-    const record = sleepRecords.find(
-      (r) => r.date === date && r.sleepTimestamp && !r.wakeTimestamp,
-    )
+    const { timestamp } = getCurrentTime()
+    const record = findOpenSleepRecord(sleepRecords, timestamp, { requireSleep: true })
 
-    if (!record) throw new Error('找不到對應的睡眠記錄')
+    if (!record) throw new Error('找不到對應的睡眠記錄，請用編輯補上起床時間')
 
     await saveSleepRecord(currentBabyId, { ...record, wakeTimestamp: timestamp })
     currentSleepSession.value = { bedtime: null, sleepTime: null, isInBed: false, isSleeping: false }
@@ -148,13 +138,8 @@ export function useSleepTracking() {
       created: new Date(),
     }
 
-    // 12點前算前一天
-    const anchor = newRecord.sleepTimestamp || newRecord.bedTimestamp
-    if (anchor && anchor.getHours() < 12) {
-      const d = new Date(anchor)
-      d.setDate(d.getDate() - 1)
-      newRecord.date = d.toISOString().split('T')[0]
-    }
+    // 歸屬哪一晚：與統計卡同一套規則（入睡時間、早上 9 點分界），用本地時間
+    newRecord.date = recordNightDate(newRecord)
 
     await saveSleepRecord(currentBabyId, newRecord)
     updateCallback?.()
@@ -170,13 +155,15 @@ export function useSleepTracking() {
     // 表單以外的欄位（例如 excludedFromAnalysis）會在每次編輯時被清掉。
     const existing = (await getSleepRecord(recordId)) || {}
 
+    const timestamps = buildRecordTimestamps({ date, bedtime, sleepTime, wakeTime })
     const data = {
       ...existing,
       id: recordId,
-      ...buildRecordTimestamps({ date, bedtime, sleepTime, wakeTime }),
+      ...timestamps,
       wakeCount: parseInt(wakeCount) || 0,
       notes,
-      date,
+      // 表單日期是組時間用的基準日（見 formDateForRecord），存檔的 date 則是「屬於哪一晚」
+      date: recordNightDate({ ...timestamps, date }),
       created: new Date(),
     }
 
@@ -235,9 +222,11 @@ export function useSleepTracking() {
     const sleepDT = normalizeTimestamp(record.sleepTimestamp)
     const wakeDT  = normalizeTimestamp(record.wakeTimestamp)
 
-    const recordDate = record.date
-      ? new Date(record.date).toLocaleDateString('zh-TW', { timeZone: 'UTC' })
-      : (sleepDT || bedDT)?.toLocaleDateString('zh-TW') || '-'
+    // 從時間戳現算屬於哪一晚，舊版用 UTC 存錯的 date 不會顯示出來
+    const nightDate = recordNightDate(record)
+    const recordDate = nightDate
+      ? new Date(nightDate).toLocaleDateString('zh-TW', { timeZone: 'UTC' })
+      : '-'
 
     const fmt = (dt) =>
       dt?.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) || '-'
@@ -249,6 +238,7 @@ export function useSleepTracking() {
       id: record.id,
       originalRecord: record,
       date: recordDate,
+      nightDate,
       bedtime:  fmt(bedDT),
       sleepTime: fmt(sleepDT),
       wakeTime:  fmt(wakeDT),
