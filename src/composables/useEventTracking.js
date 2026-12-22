@@ -6,8 +6,24 @@ import { useLocalDB } from './useLocalDB'
 import { useDiaryUtils } from './useDiaryUtils'
 import { getLocalDateString, getTodayString } from '@/lib/local-date.js'
 
+// 舊版英文代碼的顯示名稱；其餘類型直接存中文
+const EVENT_NAMES = {
+  feed: '餵奶',
+  diaper: '換尿布',
+  play: '玩耍',
+  cry: '哭泣',
+  medicine: '餵藥',
+  bath: '洗澡',
+  other: '其他',
+}
+const eventTypeName = (type) => EVENT_NAMES[type] || type || '其他事件'
+
+// 編輯視窗「事件說明」欄的初始內容
+export const eventDescriptionOf = (record) =>
+  record.quickEvent || record.notes || (record.eventType ? eventTypeName(record.eventType) : '')
+
 export function useEventTracking() {
-  const { saveEventRecord, deleteEventRecord } = useLocalDB()
+  const { getEventRecord, saveEventRecord, deleteEventRecord } = useLocalDB()
   const { normalizeTimestamp, getCurrentTime, formatTime, formatShortDate } = useDiaryUtils()
 
   const currentFilter = ref('today')
@@ -113,13 +129,19 @@ export function useEventTracking() {
     const timestamp = new Date(`${eventDate}T${eventTime}:00`)
     if (isNaN(timestamp.getTime())) throw new Error('日期時間格式錯誤')
 
+    // db.put 是整筆取代，先取回原紀錄，事件類型與建立時間才不會在編輯時被清掉
+    const existing = (await getEventRecord(recordId)) || { type: 'event', eventType: 'other' }
+    const text = (notes || '').trim()
     const updatedData = {
+      ...existing,
       id: recordId,
       timestamp: timestamp.toISOString(),
-      notes: notes || '',
-      quickEvent: null,
-      eventType: 'other',
       updated: new Date().toISOString(),
+    }
+    // 說明沒改（例如只改時間）就不動類型與內容
+    if (text !== eventDescriptionOf(existing)) {
+      if (existing.quickEvent) updatedData.quickEvent = text
+      else updatedData.notes = text
     }
 
     await saveEventRecord(currentBabyId, updatedData)
@@ -153,16 +175,7 @@ export function useEventTracking() {
     if (record.quickEvent) {
       eventText = record.quickEvent
     } else {
-      const eventNames = {
-        feed: '餵奶',
-        diaper: '換尿布',
-        play: '玩耍',
-        cry: '哭泣',
-        medicine: '餵藥',
-        bath: '洗澡',
-        other: '其他',
-      }
-      eventText = eventNames[record.eventType] || record.eventType || '其他事件'
+      eventText = eventTypeName(record.eventType)
       if (record.notes) eventText += `: ${record.notes}`
     }
 
@@ -188,7 +201,7 @@ export function useEventTracking() {
     let feedCount = 0
     todayEvents.forEach((r) => {
       if (
-        (r.type === 'event' && r.eventType === 'feed') ||
+        (r.type === 'event' && ['feed', '喝奶'].includes(r.eventType)) ||
         (r.quickEvent && r.quickEvent.includes('奶'))
       )
         feedCount++

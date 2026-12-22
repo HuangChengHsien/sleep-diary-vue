@@ -123,6 +123,13 @@ export const ICONS = {
   ],
   clock: [circle(12, 12, 10), p('M12 6v6l4 2')],
   'more-horizontal': [circle(12, 12, 1), circle(19, 12, 1), circle(5, 12, 1)],
+  'share-2': [
+    circle(18, 5, 3),
+    circle(6, 12, 3),
+    circle(18, 19, 3),
+    p('m8.59 13.51 6.83 3.98'),
+    p('m15.41 6.51-6.82 3.98'),
+  ],
   download: [p('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'), p('m7 10 5 5 5-5'), p('M12 15V3')],
   upload: [p('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'), p('m17 8-5-5-5 5'), p('M12 3v12')],
   printer: [

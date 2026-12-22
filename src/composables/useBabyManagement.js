@@ -103,13 +103,13 @@ export function useBabyManagement() {
   }
 
   // 新增個案
-  const addBaby = async (name, birthDate) => {
+  const addBaby = async (name, birthDate, extra = {}) => {
     if (!name || !birthDate) throw new Error('請填入姓名和出生日期')
 
     try {
       isLoading.value = true
       error.value = null
-      const { babyId, babyInfo } = await saveBaby(name, birthDate)
+      const { babyId, babyInfo } = await saveBaby(name, birthDate, extra)
       babies.value[babyId] = babyInfo
       return { babyId, babyInfo }
     } catch (err) {

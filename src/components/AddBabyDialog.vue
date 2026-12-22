@@ -123,11 +123,8 @@ const handleSubmit = async () => {
   }
 
   // 驗證日期不能是未來
-  const birthDate = new Date(form.value.birthDate)
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  if (birthDate > today) {
+  // 直接比本地日期字串；new Date('YYYY-MM-DD') 是 UTC，在台灣會把今天出生誤判成未來
+  if (form.value.birthDate > getTodayString()) {
     emit('show-message', '出生日期不能是未來日期', 'error')
     return
   }
@@ -143,7 +140,10 @@ const handleSubmit = async () => {
       created: new Date().toISOString(),
     }
 
-    await addBaby(babyData.name, babyData.birthDate)
+    await addBaby(babyData.name, babyData.birthDate, {
+      gender: babyData.gender,
+      notes: babyData.notes,
+    })
 
     emit('baby-added', babyData)
     emit('close')

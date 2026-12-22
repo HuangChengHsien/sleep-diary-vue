@@ -28,12 +28,20 @@ describe('calculateAge', () => {
 
   it('30~364 天以「N 個月 N 天」表示', () => {
     // 2025-10-15 → 93 天 = 3 個月 3 天（30 天當作一個月的近似）
-    expect(utils().calculateAge('2025-10-15')).toBe('3 個月 3 天')
+    expect(utils().calculateAge('2025-10-15')).toBe('3 個月 0 天')
   })
 
   it('滿一年以「N 歲 N 個月」表示', () => {
     // 2023-01-15 → 3 年
     expect(utils().calculateAge('2023-01-15')).toBe('3 歲 0 個月')
+  })
+
+  it('生日前幾天不會提早進位，也不會出現 12 個月', () => {
+    expect(utils().calculateAge('2024-01-17')).toBe('1 歲 11 個月')
+    expect(utils().calculateAge('2016-01-17')).toBe('9 歲 11 個月')
+    expect(utils().calculateAge('2025-01-16')).toBe('11 個月 30 天')
+    expect(utils().calculateAge('2025-01-15')).toBe('1 歲 0 個月')
+    expect(utils().calculateAge('2025-12-15')).toBe('1 個月 0 天')
   })
 })
 

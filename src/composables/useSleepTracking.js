@@ -136,6 +136,7 @@ export function useSleepTracking() {
 
     const { date, bedtime, sleepTime, wakeTime, wakeCount, notes } = formData
     if (!date) throw new Error('請選擇日期')
+    if (!bedtime && !sleepTime && !wakeTime) throw new Error('請至少填一個時間')
 
     // 跨日修正由 buildRecordTimestamps 處理（與編輯路徑、輸入檢查共用同一套邏輯）
     const newRecord = {
