@@ -7,7 +7,7 @@ export const THEME_STORAGE_KEY = 'theme'
 export const THEME_PREFERENCES = ['system', 'light', 'dark']
 
 // 狀態列／瀏覽器 UI 顏色，與 tokens.css 的 --bg 一致（index.html 的 inline script 也寫了同一組）
-export const THEME_COLORS = { light: '#FAF7F0', dark: '#14100C' }
+export const THEME_COLORS = { light: '#FAF7F0', dark: '#14110E' }
 
 export const normalizePreference = (stored) =>
   THEME_PREFERENCES.includes(stored) ? stored : 'system'

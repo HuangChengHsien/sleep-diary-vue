@@ -10,7 +10,8 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url))
 
 // 建置日期。列印出來的報告會帶上這個戳記 —— 統計算法會隨版本調整，
 // 事後有人問「這份報告的數字怎麼算的」，這是唯一能回答的線索。
-const BUILD_DATE = new Date().toISOString().slice(0, 10)
+// 用台灣日期：建置機器在 UTC，早上 8 點前建置會差一天，和 CHANGELOG 對不上。
+const BUILD_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date())
 
 export default defineConfig({
   define: {
@@ -32,11 +33,11 @@ export default defineConfig({
         short_name: '眠手帳',
         lang: 'zh-TW',
         description: '眠手帳：免登入的兒童青少年睡眠日誌。記錄與分析睡眠作息，資料只存在本機裝置。',
-        // manifest 只能放一個值，兩者都用深色 token --bg #14100C：
+        // manifest 只能放一個值，兩者都用深色 token --bg #14110E：
         // background_color 是啟動畫面與 CSS 載入前的底色，多在睡前開啟，用紙色會先閃一下亮白。
         // 實際狀態列顏色由 index.html 的 inline script 依淺色／深色主題動態改 meta theme-color。
-        theme_color: '#14100C',
-        background_color: '#14100C',
+        theme_color: '#14110E',
+        background_color: '#14110E',
         display: 'standalone',
         scope: '/',
         start_url: '/',

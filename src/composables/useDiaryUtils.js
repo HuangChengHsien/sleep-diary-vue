@@ -10,13 +10,25 @@ export function useDiaryUtils() {
   const calculateAge = (birthDate) => {
     if (!birthDate) return '未設定'
     const birth = new Date(birthDate)
+    if (isNaN(birth.getTime())) return '未設定'
     const today = new Date()
     const diffTime = Math.abs(today - birth)
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
 
-    if (diffDays < 30) return `${diffDays} 天`
-    if (diffDays < 365) return `${Math.floor(diffDays / 30)} 個月 ${diffDays % 30} 天`
-    return `${Math.floor(diffDays / 365)} 歲 ${Math.floor((diffDays % 365) / 30)} 個月`
+
+    // 滿幾個月照曆法算。用天數除以 365、30 會出現「1 歲 12 個月」，生日前幾天也會多算一歲
+    let months =
+      (today.getFullYear() - birth.getFullYear()) * 12 + today.getMonth() - birth.getMonth()
+    let days = today.getDate() - birth.getDate()
+    if (days < 0) {
+      months -= 1
+      // 從上個月的同一天算起；上個月沒有那一天（例如 31 日）就從月底算
+      const prevMonthDays = new Date(today.getFullYear(), today.getMonth(), 0).getDate()
+      days = today.getDate() + Math.max(prevMonthDays - birth.getDate(), 0)
+    }
+    if (months < 1) return `${diffDays} 天`
+    if (months < 12) return `${months} 個月 ${days} 天`
+    return `${Math.floor(months / 12)} 歲 ${months % 12} 個月`
   }
 
   // 格式化時間長度

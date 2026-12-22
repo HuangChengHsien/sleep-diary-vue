@@ -104,6 +104,12 @@ describe('手動新增的日期', () => {
   })
 })
 
+it('手動新增：三個時間都沒填就不存', async () => {
+  const form = { date: '2026-12-13', bedtime: '', sleepTime: '', wakeTime: '' }
+  await expect(useSleepTracking().addManualSleepRecord(BABY, form)).rejects.toThrow('至少填一個時間')
+  expect(records()).toHaveLength(0)
+})
+
 describe('編輯', () => {
   // 照編輯對話框的做法組表單：日期 = formDateForRecord，時間 = HH:mm
   const formFor = (r) => ({

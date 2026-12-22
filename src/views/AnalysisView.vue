@@ -91,7 +91,7 @@
         </div>
 
         <div class="stat-card print-exact" :class="getRatingClass('latency')">
-          <div class="stat-value">{{ filteredStatistics.avgSleepLatency }}</div>
+          <div class="stat-value">{{ hasNightStats ? filteredStatistics.avgSleepLatency : '--' }}</div>
           <div class="stat-label">平均要多久才會入睡</div>
           <div class="stat-subtitle">分鐘 (僅限夜晚首次就寢)</div>
           <div v-if="filteredStatistics.extremeLatencyNights > 0" class="stat-caveat print-exact">
@@ -219,7 +219,7 @@
             v-if="!filteredDailySleepData || filteredDailySleepData.length === 0"
             class="no-data"
           >
-            請先選擇寶寶以生成列表...
+            {{ selectedBabyId ? '這個範圍內沒有睡眠記錄' : '請先選擇個案' }}
           </div>
           <table v-else>
             <thead>
@@ -439,6 +439,7 @@ import DiarySwitcher from '@/components/ui/DiarySwitcher.vue'
 import {
   calculateSleepStatistics,
   processDailySleepData,
+  recentDailyData,
   calculateAgeInMonths,
 } from '@/lib/chart-calc'
 import { readChartTheme, applyChartTheme } from '@/lib/chart-theme'
@@ -535,21 +536,6 @@ const filterEventsByDays = (events, dayRange) => {
   })
 }
 
-const filterDailyDataByDays = (dailyData, dayRange) => {
-  if (!dailyData || dailyData.length === 0) return []
-
-  // 確保數據按日期正序排列（舊→新）
-  const sortedData = [...dailyData].sort((a, b) => new Date(a.date) - new Date(b.date))
-
-  if (dayRange === 'all') {
-    return sortedData
-  }
-
-  const days = parseInt(dayRange)
-  const recentData = sortedData.slice(-days) // 取最後N天
-  return recentData
-}
-
 // 🆕 篩選後的數據
 // 使用者標記「不列入分析」的紀錄，在進入任何統計與圖表之前就先濾掉。
 // 只有這一個入口，統計卡、明細表、所有圖表都從這裡取資料，不會有漏網的路徑。
@@ -602,7 +588,7 @@ const filteredDailySleepData = computed(() => {
     return []
   }
   const dailyData = processDailySleepData(analysableSleepRecords.value)
-  return filterDailyDataByDays(dailyData, chartFilter.value.dayRange)
+  return recentDailyData(dailyData, chartFilter.value.dayRange)
 })
 
 // 🆕 基於篩選數據的統計
@@ -627,6 +613,9 @@ const filteredStatistics = computed(() => {
     : null
   return calculateSleepStatistics(filteredSleepRecords.value, babyData)
 })
+
+// 範圍內是否有可計算的夜晚（只有小睡時沒有）
+const hasNightStats = computed(() => filteredStatistics.value.avgNightBedtime !== '--:--')
 
 // ── 報告戳記 ──────────────────────────────────────
 // 統計算法會隨版本改變，同一份資料在不同版本印出的數字可能不同。
@@ -747,6 +736,8 @@ const getRatingClass = (type) => {
       rating = getTotalSleepRating(parseFloat(stats.avgDailySleep), ageInMonths)
       break
     case 'latency':
+      // 沒有夜晚紀錄時平均值是 0，不能當成「0 分鐘就入睡」評為理想
+      if (!hasNightStats.value) return 'default'
       rating = getLatencyRating(stats.avgSleepLatency)
       break
     case 'onset':

@@ -58,12 +58,14 @@ export function useLocalDB() {
     }
   }
 
-  const saveBaby = async (name, birthDate) => {
+  // extra：性別、備註等選填欄位
+  const saveBaby = async (name, birthDate, extra = {}) => {
     try {
       isLoading.value = true
       error.value = null
       const babyId = 'baby_' + Date.now()
       const babyInfo = {
+        ...extra,
         id: babyId,
         name,
         birthDate,
@@ -167,6 +169,15 @@ export function useLocalDB() {
 
   // ── 事件記錄 ─────────────────────────────────────
 
+  const getEventRecord = async (recordId) => {
+    try {
+      return (await db.eventRecords.get(recordId)) || null
+    } catch (err) {
+      error.value = err.message
+      return null
+    }
+  }
+
   const saveEventRecord = async (babyId, record) => {
     try {
       isLoading.value = true
@@ -236,6 +247,7 @@ export function useLocalDB() {
     deleteBaby,
     loadBabyRecords,
     getSleepRecord,
+    getEventRecord,
     saveSleepRecord,
     saveEventRecord,
     deleteSleepRecord,

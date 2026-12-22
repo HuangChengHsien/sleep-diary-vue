@@ -11,7 +11,6 @@
     </div>
 
     <div class="table-container">
-      <div class="table-responsive-wrapper"></div>
       <table>
         <thead>
           <tr>
@@ -235,10 +234,6 @@ onMounted(() => {
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   box-sizing: border-box;
-}
-
-.table-responsive-wrapper {
-  display: contents;
 }
 
 table {

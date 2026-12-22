@@ -8,10 +8,10 @@ import { Chart } from 'chart.js'
 // 讀不到 CSS 變數時（例如測試環境）的後備值＝淺色 token
 const FALLBACK = {
   series: ['#946f14', '#256abf', '#d55181'],
-  ink: '#594f44',
+  ink: '#554c42',
   text: '#231c15',
-  grid: '#e5ded0',
-  borderStrong: '#877b6a',
+  grid: '#e3dccd',
+  borderStrong: '#7d7264',
   surface: '#ffffff',
   success: '#256d3f',
   warning: '#944f00',

@@ -226,6 +226,17 @@ export const calculateSleepStatistics = (sleepData, baby) => {
 
 // ── 每日睡眠處理 ──────────────────────────────────
 
+// 每日明細只留最近 N 個日曆日（含今天），依日期由舊到新。
+// 不能用「最後 N 筆」：中間沒記錄時會撈到更早的日子，和標題的「最近 N 天」不符。
+export const recentDailyData = (dailyData, dayRange, now = new Date()) => {
+  const sorted = [...(dailyData || [])].sort((a, b) => a.date.localeCompare(b.date))
+  if (dayRange === 'all') return sorted
+  const start = new Date(now)
+  start.setDate(start.getDate() - parseInt(dayRange, 10) + 1)
+  const from = getLocalDateString(start)
+  return sorted.filter((d) => d.date >= from)
+}
+
 export const processDailySleepData = (sleepData) => {
   const dailyTotals = {}
 

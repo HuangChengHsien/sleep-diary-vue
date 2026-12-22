@@ -3,6 +3,10 @@
   <div class="diary-container">
     <AppPageHeader title="眠手帳">
       <template #actions>
+        <button type="button" class="share-btn" @click="handleShare">
+          <AppIcon name="share-2" />
+          分享
+        </button>
         <AppMenu :items="menuItems" @select="onMenuSelect" />
       </template>
       <DiarySwitcher :baby-id="currentBabyId || ''" />
@@ -174,12 +178,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useBabyManagement } from '@/composables/useBabyManagement'
 import { useSleepTracking } from '@/composables/useSleepTracking'
 import { useEventTracking } from '@/composables/useEventTracking'
 import { useDiaryUtils } from '@/composables/useDiaryUtils'
 import { useThemeMenu } from '@/composables/useThemeMenu'
+import { SHARE_DATA, shareSite } from '@/lib/share-site.js'
 
 import StatusMessage from '@/components/StatusMessage.vue'
 import SleepTrackingPanel from '@/components/SleepTrackingPanel.vue'
@@ -254,14 +259,26 @@ const filteredEventRecords = computed(() =>
   filterEventRecords(eventRecords.value, currentFilter.value),
 )
 
+// 新訊息出現時取消上一則的計時，否則舊計時會把新訊息提早清掉
+let messageTimer = null
 const showMessage = (message, type = 'info') => {
+  clearTimeout(messageTimer)
   statusMessage.value = message
   statusType.value = type
   if (type === 'success' || type === 'error') {
-    setTimeout(() => {
+    messageTimer = setTimeout(() => {
       statusMessage.value = ''
     }, 3000)
   }
+}
+onBeforeUnmount(() => clearTimeout(messageTimer))
+
+// 分享眠手帳的網址（只有首頁網址，不含任何紀錄，見 lib/share-site.js）
+const handleShare = async () => {
+  const result = await shareSite()
+  if (result === 'copied') showMessage('已複製眠手帳網址，不含任何紀錄', 'success')
+  // 不用 error：那會在 3 秒後消失，使用者來不及抄網址
+  else if (result === 'failed') showMessage(`請複製這個網址分享：${SHARE_DATA.url}`, 'info')
 }
 
 const saveCurrentBabyGoals = async (goals) => {
@@ -437,7 +454,7 @@ const handleRestoreFile = async (event) => {
       `即將匯入個案「${babyName}」\n` +
       `睡眠記錄：${sleepCount} 筆\n` +
       `事件記錄：${eventCount} 筆\n\n` +
-      `若該個案 ID 已存在，現有記錄將被覆蓋。確定繼續？`,
+      `若這個個案已存在，相同的記錄會以備份檔為準，其他記錄保留。確定繼續？`,
     )
     if (!confirmed) return
 
@@ -466,6 +483,25 @@ onMounted(async () => {
   background: var(--bg);
   color: var(--text);
   padding-bottom: 60px;
+}
+
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.share-btn:hover {
+  background: var(--surface-2);
 }
 
 /* 還原用的檔案選擇器：由選單「還原」觸發，畫面上不顯示 */

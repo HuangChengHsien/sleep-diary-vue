@@ -71,7 +71,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useEventTracking } from '@/composables/useEventTracking'
+import { useEventTracking, eventDescriptionOf } from '@/composables/useEventTracking'
 import { useDiaryUtils } from '@/composables/useDiaryUtils'
 import { getTodayString } from '@/lib/local-date.js'
 
@@ -171,23 +171,7 @@ const initializeForm = () => {
   }
 
   // 提取事件描述
-  let eventDescription = ''
-  if (record.quickEvent) {
-    eventDescription = record.quickEvent
-  } else if (record.notes) {
-    eventDescription = record.notes
-  } else if (record.eventType) {
-    const eventNames = {
-      feed: '餵奶',
-      diaper: '換尿布',
-      play: '玩耍',
-      cry: '哭泣',
-      medicine: '餵藥',
-      bath: '洗澡',
-      other: '其他',
-    }
-    eventDescription = eventNames[record.eventType] || record.eventType
-  }
+  const eventDescription = eventDescriptionOf(record)
 
   // 修正：統一使用本地時間
   const year = oldTimestamp.getFullYear()
