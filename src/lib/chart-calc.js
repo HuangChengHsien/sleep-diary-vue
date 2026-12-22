@@ -226,15 +226,45 @@ export const calculateSleepStatistics = (sleepData, baby) => {
 
 // ── 每日睡眠處理 ──────────────────────────────────
 
-// 每日明細只留最近 N 個日曆日（含今天），依日期由舊到新。
+// 顯示範圍的第一天：「最近 N 天」＝含今天的 N 個日期。'all' 回傳 null（不限）。
+// 統計卡、圖表、事件、小目標與每日明細都用這一個起點，不要各自計算。
+export const rangeStartDate = (dayRange, now = new Date()) => {
+  if (dayRange === 'all') return null
+  const start = new Date(now)
+  start.setDate(start.getDate() - parseInt(dayRange, 10) + 1)
+  return getLocalDateString(start)
+}
+
+// 睡眠紀錄以「邏輯日」（早上 9 點分界）判斷是否在範圍內，與統計卡的分桶規則相同。
+// 若改用午夜切，範圍外那一晚半夜醒來再睡的後半段會被留下，被當成凌晨才就寢的一晚。
+// 沒有入睡時間的紀錄無從判斷，一律保留。
+export const recentSleepRecords = (records, dayRange, now = new Date()) => {
+  const from = rangeStartDate(dayRange, now)
+  if (!from) return records || []
+  return (records || []).filter((r) => {
+    if (!r.sleepTimestamp) return true
+    const sleepTime = normalizeTimestamp(r.sleepTimestamp)
+    return sleepTime !== null && getLogicalDateString(sleepTime) >= from
+  })
+}
+
+// 事件是單一時間點，直接看日曆日。沒有時間的保留，由呼叫端處理。
+export const recentEvents = (events, dayRange, now = new Date()) => {
+  const from = rangeStartDate(dayRange, now)
+  if (!from) return events || []
+  return (events || []).filter((e) => {
+    if (!e.timestamp) return true
+    const time = normalizeTimestamp(e.timestamp)
+    return time !== null && getLocalDateString(time) >= from
+  })
+}
+
+// 每日明細只留範圍內的日曆日，依日期由舊到新。
 // 不能用「最後 N 筆」：中間沒記錄時會撈到更早的日子，和標題的「最近 N 天」不符。
 export const recentDailyData = (dailyData, dayRange, now = new Date()) => {
   const sorted = [...(dailyData || [])].sort((a, b) => a.date.localeCompare(b.date))
-  if (dayRange === 'all') return sorted
-  const start = new Date(now)
-  start.setDate(start.getDate() - parseInt(dayRange, 10) + 1)
-  const from = getLocalDateString(start)
-  return sorted.filter((d) => d.date >= from)
+  const from = rangeStartDate(dayRange, now)
+  return from ? sorted.filter((d) => d.date >= from) : sorted
 }
 
 export const processDailySleepData = (sleepData) => {

@@ -439,6 +439,9 @@ import DiarySwitcher from '@/components/ui/DiarySwitcher.vue'
 import {
   calculateSleepStatistics,
   processDailySleepData,
+  rangeStartDate,
+  recentSleepRecords,
+  recentEvents,
   recentDailyData,
   calculateAgeInMonths,
 } from '@/lib/chart-calc'
@@ -499,61 +502,26 @@ const quickFilterOptions = [
   { label: '全部', value: 'all' },
 ]
 
-// 🆕 數據篩選輔助函數
-const filterDataByDays = (records, dayRange) => {
-  if (!records || records.length === 0) return []
-  if (dayRange === 'all') return records
-
-  const days = parseInt(dayRange)
-  const cutoffDate = new Date()
-  cutoffDate.setDate(cutoffDate.getDate() - days)
-
-  return records.filter((record) => {
-    const recordDate = record.sleepTimestamp
-      ? new Date(
-          record.sleepTimestamp.seconds ? record.sleepTimestamp.toDate() : record.sleepTimestamp,
-        )
-      : new Date()
-    return recordDate >= cutoffDate
-  })
-}
-
-// 🆕 事件數據專用篩選函數
-const filterEventsByDays = (events, dayRange) => {
-  if (!events || events.length === 0) return []
-  if (dayRange === 'all') return events
-
-  const days = parseInt(dayRange)
-  const cutoffDate = new Date()
-  cutoffDate.setDate(cutoffDate.getDate() - days)
-
-  return events.filter((event) => {
-    // 事件記錄使用 timestamp 字段
-    const eventDate = event.timestamp
-      ? new Date(event.timestamp.seconds ? event.timestamp.toDate() : event.timestamp)
-      : new Date()
-    return eventDate >= cutoffDate
-  })
-}
-
 // 🆕 篩選後的數據
 // 使用者標記「不列入分析」的紀錄，在進入任何統計與圖表之前就先濾掉。
 // 只有這一個入口，統計卡、明細表、所有圖表都從這裡取資料，不會有漏網的路徑。
 const analysableSleepRecords = computed(() => analysableRecords(sleepRecords.value))
 
 const filteredSleepRecords = computed(() => {
-  return filterDataByDays(analysableSleepRecords.value, chartFilter.value.dayRange)
+  return recentSleepRecords(analysableSleepRecords.value, chartFilter.value.dayRange)
 })
 
 // 目前顯示範圍內被排除的筆數 —— 排除必須看得見，否則就是另一種無聲丟資料
 const excludedInRangeCount = computed(
-  () => filterDataByDays(excludedRecords(sleepRecords.value), chartFilter.value.dayRange).length,
+  () => recentSleepRecords(excludedRecords(sleepRecords.value), chartFilter.value.dayRange).length,
 )
 
 // 排除了哪幾段期間。印出來的報告要交到醫師手上，只講「排除 12 筆」沒有意義，
 // 得說明是哪幾天 —— 否則讀報告的人無從判斷這份統計涵蓋什麼。
 const excludedPeriodLabels = computed(() =>
-  excludedPeriods(filterDataByDays(excludedRecords(sleepRecords.value), chartFilter.value.dayRange))
+  excludedPeriods(
+    recentSleepRecords(excludedRecords(sleepRecords.value), chartFilter.value.dayRange),
+  )
     .map(formatPeriodLabel)
     .join('、'),
 )
@@ -562,11 +530,7 @@ const excludedPeriodLabels = computed(() =>
 const reportGoals = computed(() => {
   const goals = currentBaby.value?.goals || []
   const today = getLocalDateString(new Date())
-  const range = chartFilter.value.dayRange
-  if (range === 'all') return goalsOverlapping(goals, null, today)
-  const start = new Date()
-  start.setDate(start.getDate() - parseInt(range, 10))
-  return goalsOverlapping(goals, getLocalDateString(start), today)
+  return goalsOverlapping(goals, rangeStartDate(chartFilter.value.dayRange), today)
 })
 
 // 紀錄填寫情形：看全部紀錄（含不列入分析的），範圍跟著顯示範圍走
@@ -580,7 +544,7 @@ const recordCompleteness = computed(() =>
 // 這張圖是用來看前後文的，挖掉生病／出差那幾天反而看不出那段期間發生過什麼；
 // 被排除的區段會以淡色加外框畫出，並在圖下方註明未計入統計。
 const timelineSleepRecords = computed(() =>
-  filterDataByDays(sleepRecords.value, chartFilter.value.dayRange),
+  recentSleepRecords(sleepRecords.value, chartFilter.value.dayRange),
 )
 
 const filteredDailySleepData = computed(() => {
@@ -767,7 +731,7 @@ const formattedEventData = computed(() => {
   if (!eventRecords.value) return []
 
   // 🆕 使用事件專用的篩選函數
-  const filteredEvents = filterEventsByDays(eventRecords.value, chartFilter.value.dayRange)
+  const filteredEvents = recentEvents(eventRecords.value, chartFilter.value.dayRange)
 
   return filteredEvents
     .filter((event) => {
