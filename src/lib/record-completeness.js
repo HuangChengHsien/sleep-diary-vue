@@ -9,7 +9,7 @@
 // 以「晚」為單位，規則與統計卡相同：上床（或入睡）落在 18:00–09:00 的紀錄算夜晚，
 // 歸屬以早上 9 點為分界的「邏輯日」。
 
-import { normalizeTimestamp } from './chart-calc.js'
+import { normalizeTimestamp, rangeStartDate } from './chart-calc.js'
 import { getLocalDateString, getLogicalDateString } from './local-date.js'
 import { isExcludedFromAnalysis } from './record-exclusion.js'
 
@@ -65,7 +65,8 @@ const entryOf = (record) => {
 //
 // 範圍：
 // - 今晚（目前所屬的邏輯日）還沒過完：有紀錄才算進去，沒有也不算缺。
-// - 往前數 N 晚，總共 N 晚；選「全部」則從第一筆夜晚紀錄那晚開始。
+// - 起始日與統計卡相同（rangeStartDate：含今天的 N 個日期），所以白天看「7 天」是 6 晚。
+//   選「全部」則從第一筆夜晚紀錄那晚開始。
 // - 第一筆夜晚紀錄之前的晚上不算（那時還沒開始記錄）。
 //
 // 沒有任何夜晚紀錄時回傳 null（畫面上不顯示這一段）。
@@ -86,8 +87,8 @@ export const summarizeRecordCompleteness = (records, dayRange, now = new Date())
   const endDate = nights.has(tonight) ? tonight : addDays(tonight, -1)
   const firstNight = [...nights.keys()].sort()[0]
 
-  let startDate = dayRange === 'all' ? firstNight : addDays(endDate, -(parseInt(dayRange, 10) - 1))
-  if (startDate < firstNight) startDate = firstNight
+  const rangeStart = rangeStartDate(dayRange, now)
+  const startDate = rangeStart && rangeStart > firstNight ? rangeStart : firstNight
   if (startDate > endDate) return null
 
   const summary = {

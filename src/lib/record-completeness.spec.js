@@ -7,6 +7,7 @@ import {
   formatRecordCompleteness,
   MAX_LISTED_MISSING_DATES,
 } from './record-completeness.js'
+import { recentSleepRecords } from './chart-calc.js'
 
 const iso = (s) => new Date(s).toISOString()
 
@@ -35,19 +36,32 @@ const manual = (d, hours) => {
 const NOW = new Date('2026-12-14T15:00:00') // 12/14 下午：今晚（12/14）還沒開始
 
 describe('範圍', () => {
-  it('7 天：往前數 7 晚，今晚沒紀錄就不算', () => {
+  it('7 天：含今天的 7 個日期，今晚沒紀錄就不算（6 晚）', () => {
     const records = ['2026-12-01', '2026-12-13'].map((d) => live(d))
     const s = summarizeRecordCompleteness(records, '7', NOW)
-    expect(s.startDate).toBe('2026-12-07')
+    expect(s.startDate).toBe('2026-12-08')
     expect(s.endDate).toBe('2026-12-13')
+    expect(s.nightCount).toBe(6)
+  })
+
+  it('今晚已經有紀錄就算進去，起始日不變', () => {
+    const records = [live('2026-12-01'), live('2026-12-13'), live('2026-12-14')]
+    const s = summarizeRecordCompleteness(records, '7', new Date('2026-12-14T23:00:00'))
+    expect(s.startDate).toBe('2026-12-08')
+    expect(s.endDate).toBe('2026-12-14')
     expect(s.nightCount).toBe(7)
   })
 
-  it('今晚已經有紀錄就算進去（範圍往後挪一晚）', () => {
-    const records = [live('2026-12-01'), live('2026-12-13'), live('2026-12-14')]
-    const s = summarizeRecordCompleteness(records, '7', new Date('2026-12-15T08:00:00'))
-    expect(s.endDate).toBe('2026-12-14')
-    expect(s.startDate).toBe('2026-12-08')
+  it('有紀錄的晚數與統計卡取到的晚數相同', () => {
+    const records = Array.from({ length: 14 }, (_, i) =>
+      live(`2026-12-${String(i + 1).padStart(2, '0')}`),
+    )
+    for (const time of ['2026-12-15T00:30:00', '2026-12-15T08:00:00', '2026-12-15T15:00:00']) {
+      const now = new Date(time)
+      expect(summarizeRecordCompleteness(records, '7', now).recordedCount).toBe(
+        recentSleepRecords(records, '7', now).length,
+      )
+    }
   })
 
   it('第一筆紀錄之前的晚上不算', () => {
@@ -115,7 +129,7 @@ describe('記錄方式', () => {
       night('2026-12-12'), // 舊資料：沒有記錄方式
       live('2026-12-13'),
     ]
-    const s = summarizeRecordCompleteness(records, '7', NOW)
+    const s = summarizeRecordCompleteness(records, '14', NOW)
     expect(s.live).toBe(2)
     expect(s.manual).toEqual({ soon: 2, later: 1, late: 1 })
     expect(s.unknown).toBe(1)
@@ -159,7 +173,7 @@ describe('報告文字', () => {
       manual('2026-12-11', 30),
       night('2026-12-13'),
     ]
-    const text = formatRecordCompleteness(summarizeRecordCompleteness(records, '7', NOW))
+    const text = formatRecordCompleteness(summarizeRecordCompleteness(records, '14', NOW))
     expect(text.title).toBe('12/7–12/13，共 7 晚；一晚以早上 9 點為分界')
     expect(text.lines).toEqual([
       '有紀錄 5 晚（含 1 晚標為不列入分析），沒有紀錄 2 晚（12/9、12/12）。',
@@ -184,7 +198,7 @@ describe('報告文字', () => {
     const records = [live('2026-11-15'), live('2026-12-13')]
     const text = formatRecordCompleteness(summarizeRecordCompleteness(records, '28', NOW))
     expect(text.lines[0]).toBe(
-      '有紀錄 1 晚，沒有紀錄 27 晚（11/16、11/17、11/18、11/19、11/20、11/21、11/22等）。',
+      '有紀錄 1 晚，沒有紀錄 26 晚（11/17、11/18、11/19、11/20、11/21、11/22、11/23等）。',
     )
   })
 
