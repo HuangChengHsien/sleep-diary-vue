@@ -1,7 +1,7 @@
 /* src/assets/styles/tokens.css
  * 全站設計 token 的唯一來源。結構沿用眠序（sleep-diary-cbti）的 tokens.css，
- * 配色是眠手帳（免登入睡眠日誌）自己的「暖墨＋金」，取自圖示：紙 #FAF7F0、暖墨 #231C15、金 #D4B36A
- * （2026-11-22 醫師核可，見 docs/design/warm-tokens-plan.md；改色前先讀 kidnsleep-brand skill）。
+ * 配色是眠手帳（免登入睡眠日誌）自己的「暖墨」：主色用圖示的墨色系，金 #D4B36A 只留在圖示與圖表
+ * （2026-12-22 醫師選定，見 docs/design/warm-ink-palette.md；改色前先讀 kidnsleep-brand skill）。
  * 主題掛在 <html data-theme="light|dark">，由 index.html 的 inline script 在首屏前決定，
  * 之後由 src/lib/theme.js 維護（預設跟隨系統）。
  */
@@ -14,14 +14,14 @@
   /* 表面 */
   --bg: #faf7f0;
   --surface: #ffffff;
-  --surface-2: #f1ece1;
+  --surface-2: #f5f1e8;
 
-  /* 品牌：圖示金在白底上只有約 2:1，淺色改用壓暗的古銅金才能當文字與按鈕底 */
-  --primary: #7b5d12;
-  --on-primary: #ffffff;
-  --primary-hover: #634a0d;
-  --primary-container: #f5ecd4;
-  --on-primary-container: #523d0a;
+  /* 品牌：暖墨。不用金色當主色，因為它和 --warning 幾乎分不出來 */
+  --primary: #2f2721;
+  --on-primary: #faf7f0;
+  --primary-hover: #1f1914;
+  --primary-container: #e0d6c4;
+  --on-primary-container: #261f19;
   /* 輔色＝家族共用的青綠，語意固定為「起床／下一步」，不要拿來當一般操作色 */
   --accent: #0b7a73;
   --on-accent: #ffffff;
@@ -29,12 +29,12 @@
 
   /* 文字 */
   --text: #231c15;
-  --text-2: #594f44;
-  --text-3: #6b6053;
+  --text-2: #554c42;
+  --text-3: #675c50;
 
   /* 邊框 */
-  --border: #e5ded0;
-  --border-strong: #877b6a;
+  --border: #e3dccd;
+  --border-strong: #7d7264;
 
   /* 功能色（文字／圖示用；底色用 *-container）。--danger 只給刪除等破壞性操作 */
   --success: #256d3f;
@@ -58,25 +58,25 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #14100c;
-  --surface: #1f1914;
-  --surface-2: #2a221b;
+  --bg: #14110e;
+  --surface: #1e1a15;
+  --surface-2: #29231d;
 
-  --primary: #d4b36a;
-  --on-primary: #231c15;
-  --primary-hover: #e0c482;
-  --primary-container: #382d18;
-  --on-primary-container: #ede0be;
+  --primary: #cfc3b2;
+  --on-primary: #1e1914;
+  --primary-hover: #ddd2c3;
+  --primary-container: #403529;
+  --on-primary-container: #ede6da;
   --accent: #56c7ba;
   --on-accent: #10211f;
   --accent-container: #183330;
 
-  --text: #ede7dc;
-  --text-2: #b3a796;
-  --text-3: #9f9382;
+  --text: #ece5da;
+  --text-2: #b8aea0;
+  --text-3: #9e9384;
 
-  --border: #362c23;
-  --border-strong: #7a6d5e;
+  --border: #362f27;
+  --border-strong: #807566;
 
   --success: #6bc68b;
   --success-container: #1a3122;
@@ -85,7 +85,7 @@
   --danger: #f28b7e;
   --danger-container: #3b1e1b;
 
-  /* 深色的第一色比 --primary 暗一階，圖示金在深色底上超出圖表亮度範圍 */
+  /* 深色的第一色比圖示金暗一階，圖示金在深色底上超出圖表亮度範圍 */
   --chart-1: #b08e40;
   --chart-2: #3987e5;
   --chart-3: #d55181;
@@ -131,20 +131,20 @@
     color-scheme: light;
     --bg: #ffffff;
     --surface: #ffffff;
-    --surface-2: #f1ece1;
-    --primary: #7b5d12;
-    --on-primary: #ffffff;
-    --primary-hover: #634a0d;
-    --primary-container: #f5ecd4;
-    --on-primary-container: #523d0a;
+    --surface-2: #f5f1e8;
+    --primary: #2f2721;
+    --on-primary: #faf7f0;
+    --primary-hover: #1f1914;
+    --primary-container: #e0d6c4;
+    --on-primary-container: #261f19;
     --accent: #0b7a73;
     --on-accent: #ffffff;
     --accent-container: #e3f3f1;
     --text: #231c15;
-    --text-2: #594f44;
-    --text-3: #6b6053;
-    --border: #e5ded0;
-    --border-strong: #877b6a;
+    --text-2: #554c42;
+    --text-3: #675c50;
+    --border: #e3dccd;
+    --border-strong: #7d7264;
     --success: #256d3f;
     --success-container: #e6f3ea;
     --warning: #944f00;
